@@ -18,6 +18,7 @@ import type { CubeCredentials } from '@evidence/core/connectors/cube/credentials
 import type { RedshiftCredentials } from '@evidence/core/connectors/redshift/credentials';
 import type { MotherduckCredentials } from '@evidence/core/connectors/motherduck/credentials';
 import type { AthenaCredentials } from '@evidence/core/connectors/athena/credentials';
+import type { DuckDBCredentials } from '@evidence/core/connectors/duckdb/credentials';
 import type { Column } from '@evidence/core/user-components/interfaces/query-service';
 
 // `devSchemas` isn't a credential; the schema browser lists them alongside production, as Studio does.
@@ -52,6 +53,8 @@ export type MotherDuckConnectionConfig = { type: 'motherduck' } & MotherduckCred
 
 export type AthenaConnectionConfig = { type: 'athena' } & AthenaCredentials;
 
+export type DuckDBConnectionConfig = { type: 'duckdb' } & DuckDBCredentials;
+
 export type ConnectionConfig =
 	| SnowflakeConnectionConfig
 	| BigQueryConnectionConfig
@@ -63,7 +66,8 @@ export type ConnectionConfig =
 	| CubeConnectionConfig
 	| RedshiftConnectionConfig
 	| MotherDuckConnectionConfig
-	| AthenaConnectionConfig;
+	| AthenaConnectionConfig
+	| DuckDBConnectionConfig;
 
 export type QueryColumn = Column;
 
