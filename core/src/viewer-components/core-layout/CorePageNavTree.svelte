@@ -4,15 +4,35 @@
 	import { folderRowClass, navItemClass } from './nav-classes';
 	import { loadLucideIcon } from '../../user-components/common/dynamic-icon';
 	import { cn } from '../../shadcn/utils';
-	import { type NavTree, type NavDirectory, type NavPage } from '../../utils/nav-tree';
+	import {
+		isNavDirectory,
+		type NavTree,
+		type NavDirectory,
+		type NavPage
+	} from '../../utils/nav-tree';
 
 	let { tree, currentPath }: { tree: NavTree; currentPath: string } = $props();
 
 	// Folders open around the active page until the user toggles them (matches the published viewer).
 	let collapsedDirectories = $state<Record<string, boolean>>({});
 
+	// Directories nest (custom-ui): a folder's index page is its `href`, and
+	// `pages` holds both pages and sub-directories.
 	function dirHasActivePage(dir: NavDirectory): boolean {
-		return dir.pages.some((p) => p.href === currentPath);
+		if (dir.href === currentPath) return true;
+		return dir.pages.some((entry) =>
+			isNavDirectory(entry) ? dirHasActivePage(entry) : entry.href === currentPath
+		);
+	}
+
+	// Only a folder with something nested under it gets a chevron; one holding
+	// just its index page renders as a plain link, and an empty one is hidden.
+	function hasChildren(dir: NavDirectory): boolean {
+		return dir.pages.some((entry) => !isNavDirectory(entry) || isVisible(entry));
+	}
+
+	function isVisible(dir: NavDirectory): boolean {
+		return !!dir.href || hasChildren(dir);
 	}
 
 	function isDirectoryCollapsed(dir: NavDirectory): boolean {
@@ -55,12 +75,12 @@
 	</li>
 {/snippet}
 
-<ul>
-	{#each tree.rootPages as navPage (navPage.href)}
-		{@render pageLink(navPage)}
-	{/each}
-
-	{#each tree.directories as dir (dir.id)}
+{#snippet directory(dir: NavDirectory)}
+	{#if !hasChildren(dir)}
+		{#if dir.href}
+			{@render pageLink({ name: dir.name, href: dir.href })}
+		{/if}
+	{:else}
 		{@const collapsed = isDirectoryCollapsed(dir)}
 		<li>
 			<button
@@ -82,12 +102,29 @@
 			>
 				<div class="min-h-0 overflow-clip" inert={collapsed}>
 					<ul class="pl-3">
-						{#each dir.pages as navPage (navPage.href)}
-							{@render pageLink(navPage)}
+						{#if dir.href}
+							{@render pageLink({ name: dir.name, href: dir.href })}
+						{/if}
+						{#each dir.pages as entry (isNavDirectory(entry) ? `dir:${entry.id}` : entry.href)}
+							{#if isNavDirectory(entry)}
+								{@render directory(entry)}
+							{:else}
+								{@render pageLink(entry)}
+							{/if}
 						{/each}
 					</ul>
 				</div>
 			</div>
 		</li>
+	{/if}
+{/snippet}
+
+<ul>
+	{#each tree.rootPages as navPage (navPage.href)}
+		{@render pageLink(navPage)}
+	{/each}
+
+	{#each tree.directories as dir (dir.id)}
+		{@render directory(dir)}
 	{/each}
 </ul>
