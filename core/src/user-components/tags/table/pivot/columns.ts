@@ -27,7 +27,7 @@ export function pivotColumn(
 		env.dialect
 	);
 
-	const { sort } = attributes;
+	const { sort, order } = attributes;
 	const fmt = resolvedFmt ?? getDefaultFormatForDateGrain(resolvedDateGrain);
 
 	const { sqlWithAlias, sqlWithoutAlias, alias, isComplexExpression, isTemporalDateGrain } =
@@ -44,6 +44,7 @@ export function pivotColumn(
 		fmt,
 		date_grain: resolvedDateGrain,
 		sort,
+		order,
 		isTemporalDateGrain: isTemporalDateGrain
 	};
 }
