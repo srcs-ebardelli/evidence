@@ -4,6 +4,7 @@ import { FILTER_PENDING, processFilterIds, type SQLQueryConfig } from '../../com
 import { processColumnExpression } from '../../common/sql-expression-utils';
 import { escapeSqlValue } from '../../../sql-dialect';
 import { awaitsInputDefault } from '../../../Filter.svelte';
+import { readsAwaitedInputBefore, stripAwaitedInputs } from '../../common/awaited-input-marker';
 import type { schema } from './schema';
 
 export type DropdownSqlProps = UserComponentProps<typeof schema>;
@@ -57,8 +58,10 @@ export const dropdownSql: ComponentSql<DropdownSqlProps, DropdownSqlState, SQLQu
 		const table = resolveText(props.data);
 		const valueColumn = resolveColumn(props.value_column);
 		const labelColumn = resolveColumn(props.label_column);
-		const order = resolveSql(props.order) ?? props.order;
-		const where = resolveSql(props.where) ?? props.where;
+		const markedOrder = resolveSql(props.order) ?? props.order;
+		const markedWhere = resolveSql(props.where) ?? props.where;
+		const order = stripAwaitedInputs(markedOrder);
+		const where = stripAwaitedInputs(markedWhere);
 		const resolvedDateRange = (() => {
 			if (!props.date_range) return undefined;
 			return {
@@ -120,6 +123,8 @@ export const dropdownSql: ComponentSql<DropdownSqlProps, DropdownSqlState, SQLQu
 		const waitingOnInputDefault =
 			waitBefore !== undefined &&
 			(awaitsInputDefault(props.filters, env.filterContexts, waitBefore) ||
+				readsAwaitedInputBefore(markedOrder, env.filterContexts, waitBefore) ||
+				readsAwaitedInputBefore(markedWhere, env.filterContexts, waitBefore) ||
 				(!!table && !!env.inlineQueries?.readsInputAwaitingDefault(table, waitBefore)));
 		const hold = waitingOnInputDefault ? { waitingOnInputDefault } : {};
 

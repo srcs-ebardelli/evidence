@@ -8,6 +8,7 @@ import {
 	stripOneQuotePair
 } from './frontmatter-variable';
 import { logger } from '../shims/logger';
+import { markAwaitedInputs } from '../user-components/common/awaited-input-marker';
 import type { SqlDialect } from '../sql-dialect';
 import { applyTranslationSqlEscapes } from '../translations/translation-value';
 
@@ -112,7 +113,10 @@ export class VariableProcessor {
 					this.dialect,
 					this.passThroughUnknown
 				);
-				processedValue = result.sql;
+				processedValue =
+					variableContext === 'sql'
+						? markAwaitedInputs(processedValue, result.sql, filterContexts, this.inlineQueries)
+						: result.sql;
 			} catch (error) {
 				logger.warn(error, 'Filter variable processing failed');
 			}

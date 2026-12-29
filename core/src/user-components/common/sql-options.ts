@@ -165,6 +165,7 @@ import {
 	type SparklineContext
 } from './build-sparklines';
 import type { InlineQueries } from './inline-queries';
+import { hasAwaitedInput } from './awaited-input-marker';
 
 // Re-export sparkline types and functions for components
 export type { SparklineQueryConfig, Sparkline, SparklineColumnProps } from './build-sparklines';
@@ -466,6 +467,7 @@ export function waitsOnInputDefault(
 ): boolean {
 	if (config.waitingOnInputDefault) return true;
 	if (config.ignoreInputDefaults) return false;
+	if (Object.values(config).some(hasAwaitedInput)) return true;
 	return (
 		awaitsInputDefault(config.filterIds, filterContexts, WAIT_FOR_ALL_DEFAULTS) ||
 		!!inlineQueries?.readsInputAwaitingDefault(config.tableExpressionName, WAIT_FOR_ALL_DEFAULTS)

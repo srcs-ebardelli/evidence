@@ -21,6 +21,7 @@ import {
 } from './user-components/common/buildPivotResultSizeLowerBoundQuery/buildPivotResultSizeLowerBoundQuery';
 import defaults from 'lodash/defaults';
 import type { InlineQueries } from './user-components/common/inline-queries';
+import { hasAwaitedInput } from './user-components/common/awaited-input-marker';
 import type { InlineQueryMetadata } from './metadata/inline-query-metadata.svelte';
 import type { MetricsCatalog } from './metrics/metrics-catalog';
 // posthog is only initialized in Evidence Studio; these captures no-op in the CLI.
@@ -916,7 +917,9 @@ export class Query<RowType extends AnyRowType = AnyRowType> {
 	// from "SQL generation failed" without calling generateSQLQuery twice.
 	private readonly sqlGen: { sql: string | undefined; error: string | null } = $derived.by(() => {
 		if (!this.query) return { sql: undefined, error: null };
-		if (typeof this.query === 'string') return { sql: this.query, error: null };
+		if (typeof this.query === 'string') {
+			return { sql: hasAwaitedInput(this.query) ? undefined : this.query, error: null };
+		}
 
 		const { sql, error, pending } = generateSQLQuery(
 			{

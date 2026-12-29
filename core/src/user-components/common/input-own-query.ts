@@ -1,5 +1,6 @@
 import { awaitsInputDefault, type Filter } from '../../Filter.svelte';
 import type { Filters } from '../../Filters.svelte';
+import { readsAwaitedInputBefore, stripAwaitedInputs } from './awaited-input-marker';
 import type { InlineQueries } from './inline-queries';
 import type { SQLQueryConfig } from './sql-options';
 
@@ -17,9 +18,13 @@ export function inputOwnQueryConfig(
 	const before = filter.creationOrder;
 	const waitingOnInputDefault =
 		awaitsInputDefault(config.filterIds, filterContexts, before) ||
+		readsAwaitedInputBefore(config.where, filterContexts, before) ||
+		readsAwaitedInputBefore(config.order, filterContexts, before) ||
 		!!inlineQueries?.readsInputAwaitingDefault(config.tableExpressionName, before);
 	return {
 		...config,
+		where: stripAwaitedInputs(config.where),
+		order: stripAwaitedInputs(config.order),
 		ignoreInputDefaults: true,
 		...(waitingOnInputDefault ? { waitingOnInputDefault } : {})
 	};
