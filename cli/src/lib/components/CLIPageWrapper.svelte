@@ -98,7 +98,8 @@
 		url: () => (browser ? new URL(window.location.href) : page.url),
 		updateUrl: (url) => {
 			window.history.replaceState(window.history.state, '', url.toString());
-		}
+		},
+		holdForInputDefaults: true
 	});
 	const inlineQueries = createInlineQueriesContext(
 		{ filterContexts: [pageFilters] },

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onDestroy, untrack } from 'svelte';
+	import { browser } from '../../../shims/env';
 	import type { UserComponentProps } from '../../types';
 	import { schema } from './schema';
 	import type { Filter } from '../../../Filter.svelte';
@@ -17,6 +19,7 @@
 	import { getQueryInfoContext } from '../../../query-info-context.svelte';
 	import { getComponentWrapperContext } from '../../common/component-wrapper-context';
 	import type { SQLQueryConfig } from '../../common/sql-options';
+	import { inputOwnQueryConfig } from '../../common/input-own-query';
 	import { sliderSql } from './sql';
 	import { stableQueries, componentSqlEnv } from '../../component-sql';
 	import { getMetricsCatalogContext } from '../../../metrics/metrics-catalog';
@@ -85,7 +88,14 @@
 	const queries = $derived(
 		keepStable(hasValidationErrors ? [] : sliderSql.queries(props, env, undefined))
 	);
-	const rangeQueryConfig = $derived(queries.find((q) => q.role === 'range')?.config);
+	const rangeQueryConfig = $derived(
+		inputOwnQueryConfig(
+			queries.find((q) => q.role === 'range')?.config,
+			pageFilters?.get(id),
+			[pageFilters],
+			inlineQueries
+		)
+	);
 
 	const rangeQuery = new Query<{ min_value: number; max_value: number }>(() => rangeQueryConfig, {
 		connection,
@@ -147,6 +157,16 @@
 	let filter: Filter<SliderValue> | undefined = $derived(
 		id ? (pageFilters?.get(id) as Filter<SliderValue> | undefined) : undefined
 	);
+
+	// Hold dependents until the effect below sets the default from the range query. During setup,
+	// not in an effect, so they see it before their first fetch.
+	const awaitingDefault = $derived(
+		filter?.value == null && Boolean(data && valueColumn) && !rangeQuery.error
+	);
+	if (browser) {
+		const release = untrack(() => filter)?.awaitDefault(() => awaitingDefault);
+		onDestroy(() => release?.());
+	}
 
 	// Ensure filter always has a value (default to min for single, [min, max] for range)
 	// Only set default if no value exists and we're not loading

@@ -13,6 +13,7 @@
 	import Info from '../info/Info.svelte';
 	import formatTitle from '../../formatTitle';
 	import type { SQLQueryConfig } from '../../common/sql-options';
+	import { inputOwnQueryConfig } from '../../common/input-own-query';
 	import { buttonGroupSql } from './sql';
 	import { stableQueries, componentSqlEnv } from '../../component-sql';
 	import { getMetricsCatalogContext } from '../../../metrics/metrics-catalog';
@@ -24,7 +25,8 @@
 	import { createResolvers } from '../../common/use-variable-processing';
 	import { Skeleton } from '../../../shadcn/components/ui/skeleton';
 	import { setButtonGroupContext } from './button-group-context';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { browser } from '../../../shims/env';
 	import type { Option as TOption } from '../option/types';
 	import { useId } from 'bits-ui';
 	import { cn } from '../../../shadcn/utils';
@@ -102,7 +104,14 @@
 	const queries = $derived(
 		keepStable(hasValidationErrors ? [] : buttonGroupSql.queries(props, env, undefined))
 	);
-	const queryConfig = $derived(queries.find((q) => q.role === 'options')?.config);
+	const queryConfig = $derived(
+		inputOwnQueryConfig(
+			queries.find((q) => q.role === 'options')?.config,
+			filter,
+			[repeatFilters, pageFilters],
+			inlineQueries
+		)
+	);
 
 	const optionsQuery = new Query<{ value: string; label?: string }>(() => queryConfig, {
 		connection,
@@ -196,6 +205,16 @@
 			filter.attributes._combinedOptions = options;
 		}
 	});
+
+	// Hold dependents until the effect below picks the default. During setup, not in an effect,
+	// so they see it before their first fetch.
+	const awaitingDefault = $derived(
+		selectFirst && !filter?.value && !optionsQuery.error && (loading || options.length > 0)
+	);
+	if (browser) {
+		const release = untrack(() => filter)?.awaitDefault(() => awaitingDefault);
+		onDestroy(() => release?.());
+	}
 
 	// Auto-select first option when selectFirst is true and no value is set
 	$effect(() => {
